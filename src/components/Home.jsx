@@ -35,7 +35,7 @@ export default function Home({ user, onWorkspace, onAdmin }) {
         <h1>{greeting}, {user.name}</h1>
         <p>Find and manage your document images from one organized workspace.</p>
       </div>
-      <button className="btn primary" onClick={onWorkspace}><Icon name="image" size={16} />Open workspace</button>
+      <button className="btn primary" onClick={() => onWorkspace()}><Icon name="image" size={16} />Open workspace</button>
     </section>
 
     <section className="home-stats" aria-label="Workspace summary">
@@ -47,7 +47,7 @@ export default function Home({ user, onWorkspace, onAdmin }) {
     <section className="home-content-grid">
       <article className="home-card home-recent">
         <div className="home-card-head"><div><h2>Recent uploads</h2><p>Latest images in folders you can view.</p></div>
-          <button className="link" onClick={onWorkspace}>Browse all</button></div>
+          <button className="link" onClick={() => onWorkspace()}>Browse all</button></div>
         {recent.loading && !recent.data ? <Spinner label="Loading recent uploads…" /> : recent.error ? <ErrorBox message={recent.error} onRetry={recent.reload} />
           : !recent.data?.items.length ? <Empty title="No uploads yet">Uploaded images will appear here.</Empty> : (
             <ul className="home-recent-list">{recent.data.items.map((image) => {

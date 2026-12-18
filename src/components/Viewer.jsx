@@ -5,6 +5,13 @@ import FolderPicker from './FolderPicker.jsx';
 
 const VARIANTS = [['original', 'Original'], ['hd', 'HD (2560 px)'], ['web', 'Web (1280 px)'], ['thumb', 'Thumbnail (320 px)']];
 
+// "2026-12-18" -> "Dec 18, 2026" (parsed as a local date so it never shifts a day), empty -> "—"
+const showDay = (v) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || '');
+  if (!m) return '—';
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+};
+
 export default function Viewer({ items, index, org, onIndex, onClose, onChanged }) {
   const toast = useToast();
   const id = items[index].id;
@@ -12,7 +19,7 @@ export default function Viewer({ items, index, org, onIndex, onClose, onChanged 
   const img = d.data;
   const [variant, setVariant] = useState('web');
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ documentId: '', title: '', tags: '' });
+  const [form, setForm] = useState({ documentId: '', title: '', tags: '', documentDate: '', uploadDate: '' });
   const [picker, setPicker] = useState(null); // 'move' | 'copy'
   const [confirmDel, setConfirmDel] = useState(false);
   const [busy, setBusy] = useState('');
@@ -36,9 +43,17 @@ export default function Viewer({ items, index, org, onIndex, onClose, onChanged 
     setBusy(label);
     try { await fn(); done(); } catch (e) { toast(e.message, 'error'); } finally { setBusy(''); }
   }
-  const startEdit = () => { setForm({ documentId: img.documentId, title: img.title, tags: img.tags.join(', ') }); setEditing(true); };
-  const save = () => run('save', () => api(`/workspace/images/${id}`, { method: 'PATCH', body: { documentId: form.documentId, title: form.title, tags: form.tags.split(',') } }),
-    () => { setEditing(false); d.reload(); onChanged('Image details saved'); });
+  const startEdit = () => {
+    setForm({
+      documentId: img.documentId, title: img.title, tags: img.tags.join(', '),
+      documentDate: img.documentDate || '', uploadDate: img.uploadDate || '',
+    });
+    setEditing(true);
+  };
+  const save = () => run('save', () => api(`/workspace/images/${id}`, {
+    method: 'PATCH',
+    body: { documentId: form.documentId, title: form.title, tags: form.tags.split(','), documentDate: form.documentDate, uploadDate: form.uploadDate },
+  }), () => { setEditing(false); d.reload(); onChanged('Image details saved'); });
   const rotate = () => run('rotate', () => api(`/workspace/images/${id}/rotate`, { method: 'POST', body: { degrees: 90 } }),
     () => { setRev((r) => r + 1); d.reload(); onChanged('Image rotated and all versions regenerated'); });
   const transfer = (kind, folderId) => run(kind, () => api(`/workspace/images/${id}/${kind}`, { method: 'POST', body: { folderId } }),
@@ -64,6 +79,8 @@ export default function Viewer({ items, index, org, onIndex, onClose, onChanged 
                 <label>Document ID<input value={form.documentId} onChange={(e) => setForm({ ...form, documentId: e.target.value })} /></label>
                 <label>Title<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
                 <label>Tags (comma separated)<input value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} /></label>
+                <label>Document date <span className="muted">(optional)</span><input type="date" value={form.documentDate} onChange={(e) => setForm({ ...form, documentDate: e.target.value })} /></label>
+                <label>Upload date <span className="muted">(optional)</span><input type="date" value={form.uploadDate} onChange={(e) => setForm({ ...form, uploadDate: e.target.value })} /></label>
                 <div className="row"><button className="btn primary" onClick={save} disabled={busy === 'save' || !form.documentId.trim()}>{busy === 'save' ? 'Saving…' : 'Save changes'}</button><button className="btn" onClick={() => setEditing(false)}>Cancel</button></div>
               </div>
             ) : (
@@ -104,8 +121,9 @@ export default function Viewer({ items, index, org, onIndex, onClose, onChanged 
               <dt>Format</dt><dd>{img.mime.replace('image/', '').toUpperCase()}</dd>
               <dt>Dimensions</dt><dd>{img.width} × {img.height} px</dd>
               <dt>Original size</dt><dd>{formatBytes(img.size)}</dd>
+              <dt>Document date</dt><dd>{showDay(img.documentDate)}</dd>
               <dt>Uploaded by</dt><dd>{img.uploadedBy || 'Deleted user'}</dd>
-              <dt>Uploaded</dt><dd>{formatDate(img.createdAt)}</dd>
+              <dt>Uploaded</dt><dd>{img.uploadDate ? showDay(img.uploadDate) : formatDate(img.createdAt)}</dd>
               <dt>Last changed</dt><dd>{formatDate(img.updatedAt)}</dd>
               <dt>Your access</dt><dd>{img.perms.join(', ')}</dd>
               </dl>

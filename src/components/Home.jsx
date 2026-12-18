@@ -19,13 +19,13 @@ export default function Home({ user, onWorkspace, onAdmin }) {
   const imageCount = folders.reduce((total, folder) => total + Number(folder.count || 0), 0);
   const locationFor = (image) => {
     const folder = folders.find((item) => item.id === image.folderId);
-    return folder ? `${folder.code} ${folder.name}` : 'Your workspace';
+    return folder ? `${folder.code} ${folder.name}` : 'Workspace';
   };
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const canOpenAdmin = user.role === 'admin' || user.canCreateOrg || user.canCreateFolders;
 
-  if (tree.loading && !tree.data) return <div className="home-loading"><Spinner label="Loading your home…" /></div>;
+  if (tree.loading && !tree.data) return <div className="home-loading"><Spinner label="Loading…" /></div>;
   if (tree.error) return <div className="home-page"><ErrorBox message={tree.error} onRetry={tree.reload} /></div>;
 
   return <div className="home-page">
@@ -33,23 +33,23 @@ export default function Home({ user, onWorkspace, onAdmin }) {
       <div>
         <span className="home-eyebrow">DOCUVAULT WORKSPACE</span>
         <h1>{greeting}, {user.name}</h1>
-        <p>Find and manage your document images from one organized workspace.</p>
+        <p>Your document images.</p>
       </div>
       <button className="btn primary" onClick={() => onWorkspace()}><Icon name="image" size={16} />Open workspace</button>
     </section>
 
-    <section className="home-stats" aria-label="Workspace summary">
-      <article className="home-stat"><span>Accessible images</span><strong>{imageCount.toLocaleString()}</strong><small>Across folders you can view</small></article>
-      <article className="home-stat"><span>Organizations</span><strong>{organizations.length.toLocaleString()}</strong><small>Available to your account</small></article>
-      <article className="home-stat"><span>Folders</span><strong>{folders.length.toLocaleString()}</strong><small>With view access</small></article>
+    <section className="home-stats" aria-label="Summary">
+      <article className="home-stat"><span>Images</span><strong>{imageCount.toLocaleString()}</strong><small>You can view</small></article>
+      <article className="home-stat"><span>Organizations</span><strong>{organizations.length.toLocaleString()}</strong><small>Yours</small></article>
+      <article className="home-stat"><span>Folders</span><strong>{folders.length.toLocaleString()}</strong><small>With access</small></article>
     </section>
 
     <section className="home-content-grid">
       <article className="home-card home-recent">
-        <div className="home-card-head"><div><h2>Recent uploads</h2><p>Latest images in folders you can view.</p></div>
+        <div className="home-card-head"><div><h2>Recent uploads</h2></div>
           <button className="link" onClick={() => onWorkspace()}>Browse all</button></div>
-        {recent.loading && !recent.data ? <Spinner label="Loading recent uploads…" /> : recent.error ? <ErrorBox message={recent.error} onRetry={recent.reload} />
-          : !recent.data?.items.length ? <Empty title="No uploads yet">Uploaded images will appear here.</Empty> : (
+        {recent.loading && !recent.data ? <Spinner label="Loading…" /> : recent.error ? <ErrorBox message={recent.error} onRetry={recent.reload} />
+          : !recent.data?.items.length ? <Empty title="No uploads yet" /> : (
             <ul className="home-recent-list">{recent.data.items.map((image) => {
               const folder = folders.find((item) => item.id === image.folderId);
               return <li key={image.id}><button className="home-recent-item" onClick={() => {
@@ -67,9 +67,9 @@ export default function Home({ user, onWorkspace, onAdmin }) {
       <aside className="home-card home-about">
         <span className="home-eyebrow">YOUR DOCUMENT LIBRARY</span>
         <h2>Everything in its place</h2>
-        <p>Browse previews, view image details, and use the actions your folder access allows.</p>
-        <div className="home-feature"><Icon name="folder" size={17} /><span>Organized by organization and folder</span></div>
-        <div className="home-feature"><Icon name="download" size={17} /><span>Web, HD, and original image versions</span></div>
+        <p>Browse and open images.</p>
+        <div className="home-feature"><Icon name="folder" size={17} /><span>Organized folders</span></div>
+        <div className="home-feature"><Icon name="download" size={17} /><span>Web, HD, original</span></div>
         {canOpenAdmin && <button className="btn home-admin-link" onClick={onAdmin}>{user.role === 'admin' ? 'Open administration' : 'Open setup tools'}<Icon name="chevron" size={16} /></button>}
       </aside>
     </section>

@@ -27,13 +27,18 @@ export async function api(path, { method = 'GET', body } = {}) {
 export const fileUrl = (id, variant, download) =>
   `${API_BASE}/api/workspace/images/${id}/file?variant=${variant}&token=${getToken()}${download ? '&download=1' : ''}`;
 
-/** Upload one file with progress. Resolves with the response JSON; rejects with {message,status,data}. */
-export function uploadImage({ file, folderId, documentId, force, onProgress, onUploaded }) {
+/**
+ * Upload one file with progress. Resolves with the response JSON; rejects with {message,status,data}.
+ * uploadDate and documentDate are optional "YYYY-MM-DD" strings.
+ */
+export function uploadImage({ file, folderId, documentId, uploadDate, documentDate, force, onProgress, onUploaded }) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const fd = new FormData();
     fd.append('folderId', folderId);
     fd.append('documentId', documentId);
+    if (uploadDate) fd.append('uploadDate', uploadDate);
+    if (documentDate) fd.append('documentDate', documentDate);
     if (force) fd.append('force', '1');
     fd.append('file', file);
     xhr.open('POST', `${API_BASE}/api/workspace/images`);

@@ -38,7 +38,7 @@ export default function Workspace({ user, uploadRequest = 0 }) {
   useEffect(() => {
     if (!uploadRequest) return;
     if (folder?.perms.includes('upload')) setUploading(true);
-    else toast('Select a folder where you have upload permission.', 'error');
+    else toast('Select a folder you can upload to.', 'error');
   }, [uploadRequest]);
   useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, q })), 300); return () => clearTimeout(t); }, [q]);
 
@@ -56,6 +56,7 @@ export default function Workspace({ user, uploadRequest = 0 }) {
     return m;
   }, [folders]);
 
+  // still used after delete, upload and viewer changes (the toolbar refresh button was removed)
   const refresh = () => { tree.reload(); list.reload(); };
   const deleteImage = async () => {
     if (!deleteTarget) return;
@@ -80,7 +81,7 @@ export default function Workspace({ user, uploadRequest = 0 }) {
         <div className={`fnode ${n.id === folderId ? 'active' : ''} ${locked ? 'locked' : ''}`} style={{ paddingLeft: 8 + depth * 14 }}>
           <button className={`twist ${open ? 'open' : ''} ${sub.length ? '' : 'hide'}`} aria-label={open ? 'Collapse' : 'Expand'}
             onClick={() => setCollapsed((s) => { const c = new Set(s); c.has(n.id) ? c.delete(n.id) : c.add(n.id); return c; })}><Icon name="chevron" size={14} /></button>
-          <button className="fname" disabled={locked} title={locked ? 'You do not have access to this folder' : ''} onClick={() => { setFolderId(n.id); setDrawer(false); }}>
+          <button className="fname" disabled={locked} title={locked ? 'No access' : ''} onClick={() => { setFolderId(n.id); setDrawer(false); }}>
             <span className="code">{n.code}</span><span className="label">{n.name}</span>
             {locked ? <Icon name="lock" size={13} /> : <span className="count">{n.count}</span>}
           </button>
@@ -90,11 +91,11 @@ export default function Workspace({ user, uploadRequest = 0 }) {
     );
   };
 
-  if (tree.loading && !tree.data) return <Spinner label="Loading your folders…" />;
+  if (tree.loading && !tree.data) return <Spinner label="Loading…" />;
   if (tree.error) return <div className="pad"><ErrorBox message={tree.error} onRetry={tree.reload} /></div>;
   if (!orgs.length) return (
     <div className="pad"><Empty title="No access yet">
-      {user.role === 'admin' ? 'Create an organization and its folders in the Admin area.' : 'Your account has no organizations assigned. Ask an administrator to grant you access, then refresh.'}
+      {user.role === 'admin' ? 'Create one in Admin.' : 'Ask an administrator for access.'}
     </Empty></div>
   );
 
@@ -109,7 +110,7 @@ export default function Workspace({ user, uploadRequest = 0 }) {
         </label>
         <div className="side-title">Folders</div>
         {folders.length ? <ul className="ftree">{(kids.get(null) || []).map((n) => <Node key={n.id} n={n} depth={0} />)}</ul>
-          : <p className="muted pad-sm">No folders in this organization yet.</p>}
+          : <p className="muted pad-sm">No folders yet.</p>}
       </aside>
 
       <section className="content">
@@ -117,13 +118,12 @@ export default function Workspace({ user, uploadRequest = 0 }) {
           <button className="icon-btn show-mobile" onClick={() => setDrawer(true)} aria-label="Open folders"><Icon name="menu" /></button>
           <div className="crumb"><strong>{folder ? `${folder.code} ${folder.name}` : 'Select a folder'}</strong>
             <span className="muted">{list.loading ? 'Loading…' : `${list.data?.total ?? 0} images`}</span></div>
-          <div className="search"><Icon name="search" size={16} /><input placeholder="Search document ID, title, file name, tag" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search images" /></div>
+          <div className="search"><Icon name="search" size={16} /><input placeholder="Search images" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search images" /></div>
           <button className={`btn ${activeFilters ? 'on' : ''}`} onClick={() => setShowFilters((s) => !s)}>Filters{activeFilters ? ` (${activeFilters})` : ''}</button>
           <div className="seg" role="group" aria-label="Preview size">
             {Object.entries(SIZES).map(([k, v]) => <button key={k} className={prefs.previewSize === k ? 'active' : ''} onClick={() => setPref({ previewSize: k })} title={`${v} previews`}>{k.toUpperCase()}</button>)}
           </div>
-          <button className="icon-btn" onClick={refresh} aria-label="Refresh" title="Refresh"><Icon name="refresh" /></button>
-          <button className="btn primary" disabled={!canUpload} onClick={() => setUploading(true)} title={canUpload ? '' : 'You need upload permission on this folder'}><Icon name="upload" size={16} />Upload</button>
+          <button className="btn primary" disabled={!canUpload} onClick={() => setUploading(true)} title={canUpload ? '' : 'No upload permission'}><Icon name="upload" size={16} />Upload</button>
         </div>
 
         {showFilters && (
@@ -138,11 +138,11 @@ export default function Workspace({ user, uploadRequest = 0 }) {
         )}
 
         <div className="gallery-wrap">
-          {!folder ? <Empty title="Choose a folder">Pick a folder from the sidebar to see its images.</Empty>
-            : !folder.perms.includes('view') ? <Empty title="No access to this folder">An administrator can grant you view access.</Empty>
+          {!folder ? <Empty title="Select a folder" />
+            : !folder.perms.includes('view') ? <Empty title="No access to this folder">Ask an administrator.</Empty>
             : list.error ? <ErrorBox message={list.error} onRetry={list.reload} />
-            : list.loading && !items.length ? <Spinner label="Loading images…" />
-            : !items.length ? <Empty title={q || activeFilters ? 'No images match' : 'This folder is empty'}>{q || activeFilters ? 'Try a different search or clear the filters.' : canUpload ? 'Use Upload to add the first document images.' : 'Nothing has been uploaded here yet.'}</Empty>
+            : list.loading && !items.length ? <Spinner label="Loading…" />
+            : !items.length ? <Empty title={q || activeFilters ? 'No images match' : 'This folder is empty'}>{q || activeFilters ? 'Try another search.' : canUpload ? 'Use Upload.' : ''}</Empty>
             : (
               <div className={`gallery size-${prefs.previewSize} ${list.loading ? 'dim' : ''}`}>
                 {items.map((im, i) => (
@@ -156,8 +156,8 @@ export default function Workspace({ user, uploadRequest = 0 }) {
                       <div className="image-action-menu">
                         {im.perms.includes('download')
                           ? <a href={fileUrl(im.id, 'original', true)}><Icon name="download" size={15} />Download</a>
-                          : <button disabled title="Requires download permission"><Icon name="download" size={15} />Download</button>}
-                        <button className="danger" disabled={!im.perms.includes('delete')} title={im.perms.includes('delete') ? 'Delete image' : 'Requires delete permission'} onClick={() => setDeleteTarget(im)}><Icon name="trash" size={15} />Delete</button>
+                          : <button disabled title="No download permission"><Icon name="download" size={15} />Download</button>}
+                        <button className="danger" disabled={!im.perms.includes('delete')} title={im.perms.includes('delete') ? 'Delete image' : 'No delete permission'} onClick={() => setDeleteTarget(im)}><Icon name="trash" size={15} />Delete</button>
                       </div>
                     </details>
                   </article>
@@ -171,7 +171,7 @@ export default function Workspace({ user, uploadRequest = 0 }) {
       {deleteTarget && <Modal title="Delete this image?" onClose={() => !deleting && setDeleteTarget(null)} footer={<>
         <button className="btn" onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</button>
         <button className="btn danger solid" onClick={deleteImage} disabled={deleting}>{deleting ? 'Deleting…' : 'Delete image'}</button>
-      </>}><p><strong>{deleteTarget.documentId}</strong> and its stored versions will be permanently removed.</p></Modal>}
+      </>}><p><strong>{deleteTarget.documentId}</strong> will be deleted permanently.</p></Modal>}
       {openIdx != null && items[openIdx] && (
         <Viewer items={items} index={openIdx} org={org} onIndex={setOpenIdx} onClose={() => setOpenIdx(null)}
           onChanged={(msg) => { msg && toast(msg); refresh(); }} />

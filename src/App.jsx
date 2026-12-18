@@ -5,7 +5,7 @@ import Auth from './components/Auth.jsx';
 import Workspace from './components/Workspace.jsx';
 import Admin from './components/Admin.jsx';
 import Home from './components/Home.jsx';
-
+//test
 const PALETTES = [
   { id: 'ocean', name: 'Ocean', mix: 'Blue tones' },
   { id: 'forest', name: 'Forest', mix: 'Green tones' },

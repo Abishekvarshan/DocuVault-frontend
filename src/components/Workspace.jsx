@@ -82,7 +82,7 @@ export default function Workspace({ user, uploadRequest = 0 }) {
           <button className={`twist ${open ? 'open' : ''} ${sub.length ? '' : 'hide'}`} aria-label={open ? 'Collapse' : 'Expand'}
             onClick={() => setCollapsed((s) => { const c = new Set(s); c.has(n.id) ? c.delete(n.id) : c.add(n.id); return c; })}><Icon name="chevron" size={14} /></button>
           <button className="fname" disabled={locked} title={locked ? 'No access' : ''} onClick={() => { setFolderId(n.id); setDrawer(false); }}>
-            <span className="code">{n.code}</span><span className="label">{n.name}</span>
+            <span className="label">{n.name}</span>
             {locked ? <Icon name="lock" size={13} /> : <span className="count">{n.count}</span>}
           </button>
         </div>
@@ -116,8 +116,8 @@ export default function Workspace({ user, uploadRequest = 0 }) {
       <section className="content">
         <div className="toolbar">
           <button className="icon-btn show-mobile" onClick={() => setDrawer(true)} aria-label="Open folders"><Icon name="menu" /></button>
-          <div className="crumb"><strong>{folder ? `${folder.code} ${folder.name}` : 'Select a folder'}</strong>
-            <span className="muted">{list.loading ? 'Loading…' : `${list.data?.total ?? 0} images`}</span></div>
+          <div className="crumb"><strong>{folder ? folder.name : 'Select a folder'}</strong>
+            <span className="workspace-image-count">{list.loading ? 'Loading…' : `${list.data?.total ?? 0} images`}</span></div>
           <div className="search"><Icon name="search" size={16} /><input placeholder="Search images" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search images" /></div>
           <button className={`btn ${activeFilters ? 'on' : ''}`} onClick={() => setShowFilters((s) => !s)}>Filters{activeFilters ? ` (${activeFilters})` : ''}</button>
           <div className="seg" role="group" aria-label="Preview size">

@@ -4,6 +4,7 @@ import { Icon, Modal, PrefsProvider, Spinner, ToastProvider, usePrefs, useToast 
 import Auth from './components/Auth.jsx';
 import Workspace from './components/Workspace.jsx';
 import Admin from './components/Admin.jsx';
+import Reports from './components/Reports.jsx';
 import Home from './components/Home.jsx';
 //test
 const PALETTES = [
@@ -105,6 +106,7 @@ function Shell() {
   const navItems = [
     { id: 'home', label: 'Home' },
     { id: 'workspace', label: 'Workspace' },
+    ...(user.role === 'admin' ? [{ id: 'reports', label: 'Reports' }] : []),
     ...(canAdmin ? [{ id: 'admin', label: 'Admin' }] : []),
   ];
 
@@ -216,6 +218,8 @@ function Shell() {
       <main id="main" tabIndex={-1}>
         {view === 'admin' && canAdmin ? (
           <Admin me={user} />
+        ) : view === 'reports' && user.role === 'admin' ? (
+          <Reports />
         ) : view === 'home' ? (
           <Home
             user={user}

@@ -10,7 +10,7 @@ export default function Home({ user, onWorkspace, onAdmin }) {
     if (!organizations.length) return { items: [] };
     const pages = await Promise.all(organizations.map((org) => api(`/workspace/images?orgId=${org.id}&sort=newest&limit=5`)));
     return { items: pages.flatMap((page) => page.items || [])
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 6) };
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5) };
   }, [orgKey]);
 
   const folders = organizations.flatMap((org) => org.folders

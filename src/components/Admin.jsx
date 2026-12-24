@@ -45,21 +45,21 @@ function Users({ me }) {
       <div className="sec-head"><div><h3>Users</h3><p className="muted">Set staff permissions.</p></div>
         <button className="btn primary" onClick={() => setForm({ name: '', email: '', password: '', role: 'staff' })}>Add user</button></div>
       {q.error ? <ErrorBox message={q.error} onRetry={q.reload} /> : q.loading && !q.data ? <Spinner /> : (
-        <div className="table-wrap"><table>
+        <div className="table-wrap users-table"><table>
           <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Grants</th><th>Setup permissions</th><th>Joined</th><th></th></tr></thead>
           <tbody>{q.data.users.map((u) => (
             <tr key={u.id}>
-              <td><strong>{u.name}</strong><div className="muted">{u.email}</div></td>
-              <td><select value={u.role} disabled={u.id === me.id} title={ROLE_HELP[u.role]} onChange={(e) => patch(u, { role: e.target.value }, 'Role updated')}>
+              <td data-label="User"><strong>{u.name}</strong><div className="muted">{u.email}</div></td>
+              <td data-label="Role"><select value={u.role} disabled={u.id === me.id} title={ROLE_HELP[u.role]} onChange={(e) => patch(u, { role: e.target.value }, 'Role updated')}>
                 {Object.keys(ROLE_HELP).map((r) => <option key={r}>{r}</option>)}</select></td>
-              <td><label className="switch"><input type="checkbox" checked={u.active} disabled={u.id === me.id} onChange={(e) => patch(u, { active: e.target.checked }, e.target.checked ? 'User enabled' : 'User disabled')} /><span>{u.active ? 'Active' : 'Disabled'}</span></label></td>
-              <td>{u.role === 'admin' ? 'All' : u.grants}</td>
-              <td>{u.role === 'staff' ? <div className="staff-capabilities">
+              <td data-label="Status"><label className="switch"><input type="checkbox" checked={u.active} disabled={u.id === me.id} onChange={(e) => patch(u, { active: e.target.checked }, e.target.checked ? 'User enabled' : 'User disabled')} /><span>{u.active ? 'Active' : 'Disabled'}</span></label></td>
+              <td data-label="Grants">{u.role === 'admin' ? 'All' : u.grants}</td>
+              <td data-label="Setup permissions">{u.role === 'staff' ? <div className="staff-capabilities">
                 <label className="check"><input type="checkbox" checked={u.canCreateOrg} onChange={(e) => patch(u, { canCreateOrg: e.target.checked }, 'Permission updated')} />Create organizations</label>
                 <label className="check"><input type="checkbox" checked={u.canCreateFolders} onChange={(e) => patch(u, { canCreateFolders: e.target.checked }, 'Permission updated')} />Create folders</label>
               </div> : '—'}</td>
-              <td>{formatDate(u.createdAt).split(',')[0]}</td>
-              <td className="right"><button className="btn sm" onClick={() => setPw({ user: u, password: '' })}>Reset password</button>
+              <td data-label="Joined">{formatDate(u.createdAt).split(',')[0]}</td>
+              <td data-label="Actions" className="right"><button className="btn sm" onClick={() => setPw({ user: u, password: '' })}>Reset password</button>
                 {u.id !== me.id && <button className="btn sm danger" onClick={() => setDeleteUser(u)}>Delete</button>}</td>
             </tr>))}</tbody></table></div>)}
       {form && <Modal title="Add user" onClose={() => setForm(null)} footer={<><button className="btn" onClick={() => setForm(null)}>Cancel</button>

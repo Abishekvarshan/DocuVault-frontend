@@ -5,6 +5,15 @@ import '../css/Reports.css';
 
 const uploadedAt = (doc) => doc.uploadDate || doc.createdAt;
 const folderLabel = (code, name) => [code, name].filter(Boolean).join(' ');
+const dateKey = (value) => {
+  if (!value) return '';
+  const text = String(value);
+  if (/^\d{4}-\d{2}-\d{2}/.test(text)) return text.slice(0, 10);
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+const todayKey = () => dateKey(new Date());
 const matches = (query, ...values) =>
   values.join(' ').toLowerCase().includes(query.trim().toLowerCase());
 const initials = (name = '') =>
@@ -19,6 +28,9 @@ export default function Reports() {
   const [reportMode, setReportMode] = useState('organizations');
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [folderFilter, setFolderFilter] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
+  const [specificDate, setSpecificDate] = useState('');
   const [docQuery, setDocQuery] = useState('');
   const [userQuery, setUserQuery] = useState('');
 
@@ -40,15 +52,25 @@ export default function Reports() {
   const maxFolderCount = Math.max(1, ...folders.map((folder) => Number(folder.documents) || 0));
   const latestUpload = documents.map(uploadedAt).filter(Boolean)
     .sort((a, b) => new Date(b) - new Date(a))[0];
+  const documentTypes = [...new Set(documents.map((doc) => doc.type).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  const dateTarget = dateFilter === 'today' ? todayKey()
+    : dateFilter === 'yesterday' ? dateKey(new Date(Date.now() - 86400000))
+      : dateFilter === 'specific' ? specificDate : '';
 
   const visibleDocuments = documents.filter((doc) =>
     (!folderFilter || folderLabel(doc.folderCode, doc.folderName) === folderFilter) &&
+    (!typeFilter || doc.type === typeFilter) &&
+    (!dateTarget || dateKey(uploadedAt(doc)) === dateTarget) &&
     matches(docQuery, doc.documentId, doc.title, doc.uploadedBy));
   const visibleUsers = users.filter((user) => matches(userQuery, user.name, user.email, user.role));
 
   const selectOrg = (id) => {
     setOrgId(id);
     setFolderFilter('');
+    setTypeFilter('');
+    setDateFilter('');
+    setSpecificDate('');
     setDocQuery('');
   };
 
@@ -188,23 +210,53 @@ export default function Reports() {
                   <div className="rpt-card-head">
                     <h3>Uploaded documents</h3>
                     <div className="rpt-tools">
-                      {folderFilter && (
-                        <button type="button" className="rpt-chip" onClick={() => setFolderFilter('')}>
-                          {folderFilter} ✕
-                        </button>
-                      )}
                       <input type="search" placeholder="Search documents" aria-label="Search documents"
                         value={docQuery} onChange={(e) => setDocQuery(e.target.value)} />
                     </div>
                   </div>
+                  <div className="rpt-filterbar" aria-label="Document filters">
+                    <label>Organization
+                      <select value={selectedId || ''} onChange={(e) => selectOrg(Number(e.target.value))}>
+                        {organizations.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}
+                      </select>
+                    </label>
+                    <label>Folder
+                      <select value={folderFilter} onChange={(e) => setFolderFilter(e.target.value)}>
+                        <option value="">All folders</option>
+                        {folders.map((folder) => {
+                          const label = folderLabel(folder.code, folder.name);
+                          return <option key={folder.id} value={label}>{label}</option>;
+                        })}
+                      </select>
+                    </label>
+                    <label>Document type
+                      <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+                        <option value="">All types</option>
+                        {documentTypes.map((type) => <option key={type} value={type}>{type.toUpperCase()}</option>)}
+                      </select>
+                    </label>
+                    <label>Upload date
+                      <select value={dateFilter} onChange={(e) => setDateFilter(e.target.value)}>
+                        <option value="">Any date</option>
+                        <option value="today">Today</option>
+                        <option value="yesterday">Yesterday</option>
+                        <option value="specific">Choose date</option>
+                      </select>
+                    </label>
+                    {dateFilter === 'specific' && (
+                      <label className="rpt-date-input">Date
+                        <input type="date" value={specificDate} onChange={(e) => setSpecificDate(e.target.value)} />
+                      </label>
+                    )}
+                  </div>
                   {!documents.length ? (
                     <div className="rpt-body"><Empty title="No documents">No documents have been uploaded to this organization.</Empty></div>
                   ) : !visibleDocuments.length ? (
-                    <div className="rpt-body"><Empty title="No matches">Try a different search or folder.</Empty></div>
+                    <div className="rpt-body"><Empty title="No matches">Try different filters or search terms.</Empty></div>
                   ) : (
                     <div className="rpt-table">
                       <table>
-                        <thead><tr><th>Document</th><th>Folder</th><th>Uploaded by</th><th>Upload date</th></tr></thead>
+                        <thead><tr><th>Document</th><th>Type</th><th>Folder</th><th>Uploaded by</th><th>Upload date</th></tr></thead>
                         <tbody>
                           {visibleDocuments.map((doc) => (
                             <tr key={doc.id}>
@@ -212,6 +264,7 @@ export default function Reports() {
                                 <strong>{doc.documentId || doc.title}</strong>
                                 {doc.title && doc.documentId ? <div className="rpt-muted">{doc.title}</div> : null}
                               </td>
+                              <td>{doc.type ? doc.type.toUpperCase() : 'Unknown'}</td>
                               <td>{doc.folderName || 'Unknown folder'}</td>
                               <td>{doc.uploadedBy || 'Unknown'}</td>
                               <td className="rpt-nowrap">{formatDate(uploadedAt(doc))}</td>

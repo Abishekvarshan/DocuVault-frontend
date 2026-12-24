@@ -62,6 +62,10 @@
 .rpt-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rpt input[type="search"] { width: 220px; max-width: 100%; margin: 0; padding: 10px 14px; min-height: 48px; font: inherit; border: 1.5px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--text); }
 .rpt input[type="search"]::placeholder { color: var(--muted); }
+.rpt-filterbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+.rpt-filterbar label { display: grid; flex: 1 1 150px; gap: 4px; max-width: 240px; color: var(--muted); font-size: calc(12px * var(--font-scale)); font-weight: 700; }
+.rpt-filterbar select, .rpt-filterbar input[type="date"] { width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: inherit; font-size: calc(13px * var(--font-scale)); }
+.rpt-filterbar .rpt-date-input { min-width: 160px; }
 .rpt .rpt-chip { padding: 5px 10px; border: 1px solid var(--tone-400); border-radius: 10px; background: var(--primary-soft); color: var(--primary); font-size: calc(12px * var(--font-scale)); }
 
 .rpt-table { max-height: 460px; overflow: auto; border-radius: 0 0 12px 12px; }

@@ -59,8 +59,8 @@ function Users({ me }) {
                 <label className="check"><input type="checkbox" checked={u.canCreateFolders} onChange={(e) => patch(u, { canCreateFolders: e.target.checked }, 'Permission updated')} />Create folders</label>
               </div> : '—'}</td>
               <td data-label="Joined">{formatDate(u.createdAt).split(',')[0]}</td>
-              <td data-label="Actions" className="right"><button className="btn sm" onClick={() => setPw({ user: u, password: '' })}>Reset password</button>
-                {u.id !== me.id && <button className="btn sm danger" onClick={() => setDeleteUser(u)}>Delete</button>}</td>
+              <td data-label="Actions" className="right"><div className="user-actions"><button className="btn sm" onClick={() => setPw({ user: u, password: '' })}>Reset password</button>
+                {u.id !== me.id && <button className="btn sm danger" onClick={() => setDeleteUser(u)}>Delete</button>}</div></td>
             </tr>))}</tbody></table></div>)}
       {form && <Modal title="Add user" onClose={() => setForm(null)} footer={<><button className="btn" onClick={() => setForm(null)}>Cancel</button>
         <button className="btn primary" onClick={async () => (await act(() => api('/admin/users', { method: 'POST', body: form }), 'User created')) && (setForm(null), q.reload())}>Create user</button></>}>

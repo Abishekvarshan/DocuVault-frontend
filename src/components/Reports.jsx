@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { api } from '../api.js';
-import { Empty, ErrorBox, Spinner, formatDate, useLoad } from '../ui.jsx';
+import { Empty, ErrorBox, Spinner, formatDate, useLoad, useToast } from '../ui.jsx';
+import Viewer from './Viewer.jsx';
 import '../css/Reports.css';
 
+const FOLDER_DOCUMENT_CAPACITY = 1400;
 const uploadedAt = (doc) => doc.uploadDate || doc.createdAt;
 const folderLabel = (code, name) => [code, name].filter(Boolean).join(' ');
 const dateKey = (value) => {
@@ -20,7 +22,9 @@ const initials = (name = '') =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('') || '?';
 
 export default function Reports() {
+  const toast = useToast();
   const base = useLoad(() => api('/admin/reports'), []);
+  const workspace = useLoad(() => api('/workspace/tree'), []);
   const organizations = base.data?.organizations || [];
   const users = base.data?.users || [];
 
@@ -33,6 +37,7 @@ export default function Reports() {
   const [specificDate, setSpecificDate] = useState('');
   const [docQuery, setDocQuery] = useState('');
   const [userQuery, setUserQuery] = useState('');
+  const [viewer, setViewer] = useState(null);
 
   const selectedId = orgId || organizations[0]?.id || null;
   const detail = useLoad(
@@ -44,12 +49,12 @@ export default function Reports() {
   if (base.loading && !base.data) return <div className="rpt"><Spinner /></div>;
 
   const selected = organizations.find((org) => org.id === selectedId);
+  const workspaceOrg = workspace.data?.organizations.find((org) => org.id === selectedId);
   const folders = detail.data?.folders || [];
   const documents = detail.data?.documents || [];
 
   const totalDocuments = organizations.reduce((sum, org) => sum + (Number(org.documents) || 0), 0);
   const activeUsers = users.filter((user) => user.active).length;
-  const maxFolderCount = Math.max(1, ...folders.map((folder) => Number(folder.documents) || 0));
   const latestUpload = documents.map(uploadedAt).filter(Boolean)
     .sort((a, b) => new Date(b) - new Date(a))[0];
   const documentTypes = [...new Set(documents.map((doc) => doc.type).filter(Boolean))]
@@ -72,6 +77,22 @@ export default function Reports() {
     setDateFilter('');
     setSpecificDate('');
     setDocQuery('');
+  };
+  const openDocument = (index) => {
+    if (workspace.error) {
+      toast(workspace.error, 'error');
+      return;
+    }
+    if (!workspaceOrg) {
+      toast('Workspace folders are still loading. Try again shortly.', 'error');
+      return;
+    }
+    setViewer({ items: visibleDocuments, index, org: workspaceOrg });
+  };
+  const refreshReports = () => {
+    base.reload();
+    detail.reload();
+    workspace.reload();
   };
 
   return (
@@ -186,17 +207,17 @@ export default function Reports() {
                         {folders.map((folder) => {
                           const label = folderLabel(folder.code, folder.name);
                           const count = Number(folder.documents) || 0;
+                          const progress = Math.min(count / FOLDER_DOCUMENT_CAPACITY, 1) * 100;
                           return (
                             <li key={folder.id}>
                               <button type="button" aria-pressed={folderFilter === label}
                                 onClick={() => setFolderFilter(folderFilter === label ? '' : label)}>
                                 <span className="rpt-folder-name">{folder.name}</span>
-                              <span className="rpt-squares" aria-label={`${count} documents`}>
-                                {Array.from({ length: 50 }, (_, index) => (
-                                  <span key={index} className={index < count ? 'filled' : ''} />
-                                ))}
-                              </span>
-                              <span className="rpt-num"><strong>{count}</strong> <span>documents</span></span>
+                                <span className="rpt-progress" role="progressbar" aria-label={`${folder.name} documents`}
+                                  aria-valuemin={0} aria-valuemax={FOLDER_DOCUMENT_CAPACITY} aria-valuenow={Math.min(count, FOLDER_DOCUMENT_CAPACITY)}>
+                                  <span style={{ width: `${progress}%` }} />
+                                </span>
+                                <span className="rpt-num"><strong>{count}</strong> <span>documents</span></span>
                               </button>
                             </li>
                           );
@@ -258,11 +279,14 @@ export default function Reports() {
                       <table>
                         <thead><tr><th>Document</th><th>Type</th><th>Folder</th><th>Uploaded by</th><th>Upload date</th></tr></thead>
                         <tbody>
-                          {visibleDocuments.map((doc) => (
+                          {visibleDocuments.map((doc, index) => (
                             <tr key={doc.id}>
                               <td>
-                                <strong>{doc.documentId || doc.title}</strong>
-                                {doc.title && doc.documentId ? <div className="rpt-muted">{doc.title}</div> : null}
+                                <button type="button" className="rpt-doc-open" onClick={() => openDocument(index)}
+                                  aria-label={`Open ${doc.documentId || doc.title}`}>
+                                  <strong>{doc.documentId || doc.title}</strong>
+                                  {doc.title && doc.documentId ? <span className="rpt-muted">{doc.title}</span> : null}
+                                </button>
                               </td>
                               <td>{doc.type ? doc.type.toUpperCase() : 'Unknown'}</td>
                               <td>{doc.folderName || 'Unknown folder'}</td>
@@ -280,6 +304,12 @@ export default function Reports() {
           )}
         </div>
       </div>
+      {viewer && (
+        <Viewer items={viewer.items} index={viewer.index} org={viewer.org}
+          onIndex={(index) => setViewer((current) => current ? { ...current, index } : current)}
+          onClose={() => setViewer(null)}
+          onChanged={(message) => { if (message) toast(message); refreshReports(); }} />
+      )}
     </div>
   );
 }

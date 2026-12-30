@@ -53,9 +53,8 @@
 .rpt-folders button:hover { background: var(--surface2); }
 .rpt-folders button[aria-pressed="true"] { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--tone-400); }
 .rpt-folder-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rpt-squares { display: grid; grid-template-columns: repeat(50, 6px); gap: 2px; align-items: center; min-width: 0; }
-.rpt-squares > span { width: 6px; height: 16px; border: 1px solid var(--border); border-radius: 2px; background: var(--surface2); }
-.rpt-squares > span.filled { border-color: var(--primary); background: linear-gradient(180deg, var(--tone-400), var(--primary)); }
+.rpt-progress { display: block; min-width: 0; width: 100%; height: 16px; overflow: hidden; border: 1px solid var(--border); border-radius: 4px; background: var(--surface2); }
+.rpt-progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(180deg, var(--tone-400), var(--primary)); transition: width .25s ease; }
 .rpt-num { min-width: 100px; text-align: right; font-size: calc(12.5px * var(--font-scale)); font-weight: 600; font-variant-numeric: tabular-nums; }
 .rpt-num strong { margin-right: 3px; font-size: calc(15px * var(--font-scale)); }
 
@@ -77,6 +76,8 @@
 .rpt-nowrap { white-space: nowrap; }
 .rpt-role { text-transform: capitalize; font-weight: 700; }
 .rpt-table td strong { font-weight: 700; }
+.rpt-doc-open { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; }
+.rpt-doc-open:hover strong { color: var(--primary); text-decoration: underline; }
 .rpt-table td:nth-child(2),
 .rpt-table td:nth-child(3),
 .rpt-table td:nth-child(4),
@@ -95,7 +96,6 @@
   .rpt-card-head { flex-wrap: wrap; }
   .rpt-card-head > .rpt-muted { max-width: 100%; text-align: left; }
   .rpt-folders button { grid-template-columns: minmax(0, 1fr) 36px; }
-  .rpt-squares { grid-column: 1 / -1; grid-template-columns: repeat(50, minmax(3px, 1fr)); width: 100%; }
-  .rpt-squares > span { width: auto; height: 12px; }
+  .rpt-progress { grid-column: 1 / -1; width: 100%; }
   .rpt-num { grid-column: 2; grid-row: 1; min-width: 96px; }
 }

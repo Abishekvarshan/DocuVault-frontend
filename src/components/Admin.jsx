@@ -5,6 +5,18 @@ import { Empty, ErrorBox, Icon, Modal, Spinner, formatDate, useLoad, useToast } 
 const PERMS = [['view', 'View'], ['download', 'Download'], ['upload', 'Upload'], ['edit', 'Edit'], ['move', 'Move / copy'], ['delete', 'Delete']];
 const ROLE_HELP = { admin: 'Full control', staff: 'Works where granted', customer: 'View and download only' };
 
+function formatStorageSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return '—';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+  let size = bytes;
+  let unit = 0;
+  while (size >= 1024 && unit < units.length - 1) {
+    size /= 1024;
+    unit += 1;
+  }
+  return `${size.toFixed(unit ? 1 : 0)} ${units[unit]}`;
+}
+
 function useAct() {
   const toast = useToast();
   return async (fn, ok) => { try { const r = await fn(); ok && toast(ok); return r ?? true; } catch (e) { toast(e.message, 'error'); return false; } };
@@ -186,6 +198,37 @@ function Access({ orgs }) {
   );
 }
 
+function InstanceStorage() {
+  const storage = useLoad(() => api('/admin/storage'), []);
+  const data = storage.data;
+  return (
+    <section>
+      <div className="sec-head">
+        <div><h3>Instance storage</h3><p className="muted">Usage for the filesystem containing DocuVault uploads.</p></div>
+        <button className="btn" onClick={storage.reload} disabled={storage.loading}>Refresh</button>
+      </div>
+      {storage.error ? <ErrorBox message={storage.error} onRetry={storage.reload} /> : storage.loading && !data ? <Spinner /> : data && (
+        <div className="panel storage-panel">
+          <div className="storage-readout">
+            <strong>{formatStorageSize(data.usedBytes)} used</strong>
+            <span>{data.usedPercent.toFixed(1)}% of {formatStorageSize(data.totalBytes)}</span>
+          </div>
+          <div className="bar storage-bar" role="progressbar" aria-label="Instance storage used"
+            aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(data.usedPercent)}>
+            <div style={{ width: `${data.usedPercent}%` }} />
+          </div>
+          <div className="storage-details">
+            <div><span>Available</span><strong>{formatStorageSize(data.availableBytes)}</strong></div>
+            <div><span>Total capacity</span><strong>{formatStorageSize(data.totalBytes)}</strong></div>
+            <div><span>Last checked</span><strong>{formatDate(data.checkedAt)}</strong></div>
+          </div>
+          <p className="storage-note muted">This measures the disk containing the upload-storage directory. Locally it reports this computer; after deployment it reports the Lightsail instance volume.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function Admin({ me }) {
   if (me.role !== 'admin') return <StaffSetup />;
   return <FullAdmin me={me} />;
@@ -195,7 +238,7 @@ function FullAdmin({ me }) {
   const [tab, setTab] = useState('users');
   const orgs = useLoad(() => api('/admin/orgs'), []);
   const list = orgs.data?.organizations || [];
-  const tabs = { users: 'Users', orgs: 'Organizations', folders: 'Folders', access: 'Access' };
+  const tabs = { users: 'Users', orgs: 'Organizations', folders: 'Folders', access: 'Access', storage: 'Storage' };
   return (
     <div className="admin pad">
       <div className="tabs wide">{Object.entries(tabs).map(([k, v]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{v}</button>)}</div>
@@ -203,6 +246,7 @@ function FullAdmin({ me }) {
       {tab === 'orgs' && <Orgs onChange={orgs.reload} />}
       {tab === 'folders' && <Folders orgs={list} />}
       {tab === 'access' && <Access orgs={list} />}
+      {tab === 'storage' && <InstanceStorage />}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { Empty, ErrorBox, Spinner, formatDate, useLoad, useToast } from '../ui.j
 import Viewer from './Viewer.jsx';
 import '../css/Reports.css';
 
-const FOLDER_DOCUMENT_CAPACITY = 1400;
+const FOLDER_DOCUMENT_CAPACITY = 2000;
 const uploadedAt = (doc) => doc.uploadDate || doc.createdAt;
 const folderLabel = (code, name) => [code, name].filter(Boolean).join(' ');
 const dateKey = (value) => {

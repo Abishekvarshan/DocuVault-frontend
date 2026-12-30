@@ -222,7 +222,6 @@ function InstanceStorage() {
             <div><span>Total capacity</span><strong>{formatStorageSize(data.totalBytes)}</strong></div>
             <div><span>Last checked</span><strong>{formatDate(data.checkedAt)}</strong></div>
           </div>
-          <p className="storage-note muted">This measures the disk containing the upload-storage directory. Locally it reports this computer; after deployment it reports the Lightsail instance volume.</p>
         </div>
       )}
     </section>

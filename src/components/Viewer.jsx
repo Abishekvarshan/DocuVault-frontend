@@ -98,7 +98,7 @@ export default function Viewer({ items, index, org, onIndex, onClose, onChanged 
                 </div>
               </details>
               <button className="btn" disabled={!has('edit') || editing} title={why('edit')} onClick={startEdit}><Icon name="edit" size={16} />Edit</button>
-              <button className="btn" disabled={!has('edit') || busy === 'rotate'} title={why('edit')} onClick={rotate}><Icon name="rotate" size={16} />{busy === 'rotate' ? 'Rotating…' : 'Rotate'}</button>
+              <button className="btn" disabled={!has('view') || busy === 'rotate'} title={why('view')} onClick={rotate}><Icon name="rotate" size={16} />{busy === 'rotate' ? 'Rotating…' : 'Rotate'}</button>
               <button className="btn" disabled={!has('move')} title={why('move')} onClick={() => setPicker('move')}><Icon name="move" size={16} />Move</button>
               <button className="btn" disabled={!has('download')} title={why('download')} onClick={() => setPicker('copy')}><Icon name="copy" size={16} />Copy</button>
               <button className="btn danger" disabled={!has('delete')} title={why('delete')} onClick={() => setConfirmDel(true)}><Icon name="trash" size={16} />Delete</button>
